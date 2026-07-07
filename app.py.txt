@@ -1,0 +1,91 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# Konfigurasi halaman utama
+st.set_page_config(page_title="Dashboard Administrasi Desa", layout="wide", page_icon="📊")
+
+st.title("📊 Dashboard Real-Time Laporan Administrasi Pemerintahan Desa")
+st.subheader("Bidang Tata Pemerintahan — Bulan Januari Tahun 2026")
+st.markdown("---")
+
+# 1. Inisialisasi Data Otomatis Sesuai File Excel Anda
+if 'data_desa' not in st.session_state:
+    st.session_state.data_desa = pd.DataFrame([
+        {"No": 1, "Desa": "Ngoro", "Perdes LRA 2025": 85, "LPPD": 75, "Perdes APBDes": 70, "Perkades Penjabaran APBDes": 90},
+        {"No": 2, "Desa": "Kertorejo", "Perdes LRA 2025": 70, "LPPD": 75, "Perdes APBDes": 70, "Perkades Penjabaran APBDes": 75},
+        {"No": 3, "Desa": "Kesamben", "Perdes LRA 2025": 90, "LPPD": 100, "Perdes APBDes": 85, "Perkades Penjabaran APBDes": 100},
+        {"No": 4, "Desa": "Sugihwaras", "Perdes LRA 2025": 75, "LPPD": 85, "Perdes APBDes": 75, "Perkades Penjabaran APBDes": 85},
+        {"No": 5, "Desa": "Gajah", "Perdes LRA 2025": 80, "LPPD": 90, "Perdes APBDes": 70, "Perkades Penjabaran APBDes": 75},
+        {"No": 6, "Desa": "Rejoagung", "Perdes LRA 2025": 90, "LPPD": 0, "Perdes APBDes": 70, "Perkades Penjabaran APBDes": 85},
+        {"No": 7, "Desa": "Kauman", "Perdes LRA 2025": 85, "LPPD": 75, "Perdes APBDes": 80, "Perkades Penjabaran APBDes": 80},
+        {"No": 8, "Desa": "Badang", "Perdes LRA 2025": 70, "LPPD": 75, "Perdes APBDes": 65, "Perkades Penjabaran APBDes": 70},
+        {"No": 9, "Desa": "Genukwatu", "Perdes LRA 2025": 70, "LPPD": 70, "Perdes APBDes": 90, "Perkades Penjabaran APBDes": 100},
+        {"No": 10, "Desa": "Sidowarek", "Perdes LRA 2025": 75, "LPPD": 100, "Perdes APBDes": 85, "Perkades Penjabaran APBDes": 100},
+        {"No": 11, "Desa": "Banyuarang", "Perdes LRA 2025": 75, "LPPD": 100, "Perdes APBDes": 85, "Perkades Penjabaran APBDes": 100},
+        {"No": 12, "Desa": "Pulorejo", "Perdes LRA 2025": 100, "LPPD": 80, "Perdes APBDes": 75, "Perkades Penjabaran APBDes": 90},
+        {"No": 13, "Desa": "Jombok", "Perdes LRA 2025": 90, "LPPD": 75, "Perdes APBDes": 100, "Perkades Penjabaran APBDes": 75}
+    ])
+
+# 2. Fitur Input & Edit Data di Sidebar (Hanya untuk Admin/Anda)
+st.sidebar.header("⚙️ Panel Pengeditan Data")
+st.sidebar.markdown("Ubah nilai di bawah ini, grafik & tabel akan langsung berubah otomatis secara *real-time*!")
+
+desa_terpilih = st.sidebar.selectbox("Pilih Desa yang akan Diupdate:", st.session_state.data_desa["Desa"].tolist())
+
+# Ambil baris data yang akan diedit
+idx = st.session_state.data_desa[st.session_state.data_desa["Desa"] == desa_terpilih].index[0]
+data_row = st.session_state.data_desa.loc[idx]
+
+# Input form untuk mengubah nilai
+val_lra = st.sidebar.slider("Perdes LRA 2025", 0, 100, int(data_row["Perdes LRA 2025"]))
+val_lppd = st.sidebar.slider("LPPD", 0, 100, int(data_row["LPPD"]))
+val_apbdes = st.sidebar.slider("Perdes APBDes", 0, 100, int(data_row["Perdes APBDes"]))
+val_penjabaran = st.sidebar.slider("Perkades Penjabaran APBDes", 0, 100, int(data_row["Perkades Penjabaran APBDes"]))
+
+# Terapkan perubahan ke state aplikasi secara real-time
+st.session_state.data_desa.at[idx, "Perdes LRA 2025"] = val_lra
+st.session_state.data_desa.at[idx, "LPPD"] = val_lppd
+st.session_state.data_desa.at[idx, "Perdes APBDes"] = val_apbdes
+st.session_state.data_desa.at[idx, "Perkades Penjabaran APBDes"] = val_penjabaran
+
+# 3. Kalkulasi Otomatis Total dan Nilai Akhir
+df_aktif = st.session_state.data_desa.copy()
+kolom_nilai = ["Perdes LRA 2025", "LPPD", "Perdes APBDes", "Perkades Penjabaran APBDes"]
+df_aktif["Total"] = df_aktif[kolom_nilai].sum(axis=1)
+df_aktif["Nilai Akhir"] = df_aktif[kolom_nilai].mean(axis=1).round(2)
+
+# 4. Tampilan Ringkasan/Metrik Utama
+top_desa = df_aktif.loc[df_aktif["Nilai Akhir"].idxmax()]
+low_desa = df_aktif.loc[df_aktif["Nilai Akhir"].idxmin()]
+
+m1, m2, m3 = st.columns(3)
+with m1:
+    st.metric(label="📊 Rata-Rata Nilai Seluruh Desa", value=f"{df_aktif['Nilai Akhir'].mean().round(2)}")
+with m2:
+    st.metric(label=f"🥇 Nilai Tertinggi ({top_desa['Desa']})", value=f"{top_desa['Nilai Akhir']}")
+with m3:
+    st.metric(label=f"⚠️ Nilai Terendah ({low_desa['Desa']})", value=f"{low_desa['Nilai Akhir']}")
+
+st.markdown("---")
+
+# 5. Tampilan Tabel Data dan Grafik Interaktif Side-by-Side
+col_tabel, col_grafik = st.columns([4, 5])
+
+with col_tabel:
+    st.subheader("📋 Tabel Progress Administrasi")
+    st.dataframe(df_aktif.set_index("No"), use_container_width=True)
+
+with col_grafik:
+    st.subheader("📈 Visualisasi Nilai Akhir Desa")
+    fig = px.bar(
+        df_aktif, 
+        x="Desa", 
+        y="Nilai Akhir", 
+        text="Nilai Akhir",
+        color="Nilai Akhir",
+        color_continuous_scale="Viridis",
+        labels={"Nilai Akhir": "Skor Akhir"}
+    )
+    fig.update_layout(xaxis_tickangle=-45)
+    st.plotly_chart(fig, use_container_width=True)
